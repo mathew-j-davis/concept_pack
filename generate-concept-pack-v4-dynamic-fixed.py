@@ -235,7 +235,7 @@ def replace_text_in_shape(shape, old_text, new_text):
 
     text_frame = shape.text_frame
     replaced = False
-    patterns = [f'<{old_text}>', f'‹{old_text}›']
+    patterns = ['{{' + old_text + '}}']
 
     for paragraph in text_frame.paragraphs:
         full_text = ''.join(run.text for run in paragraph.runs)
@@ -302,7 +302,7 @@ def color_top_bar_for_field(slide, placeholder, color):
     def find_and_color_in_group(group_shapes):
         for idx, shape in enumerate(group_shapes):
             if hasattr(shape, 'text'):
-                if f'<{placeholder}>' in shape.text or f'‹{placeholder}›' in shape.text:
+                if '{{' + placeholder + '}}' in shape.text:
                     if idx > 0:
                         top_bar = group_shapes[idx - 1]
                         rgb = hex_to_rgb(color)
@@ -674,9 +674,7 @@ def process_section(slide, section, config):
                 fill = field_data.get('fill')
                 text_color = field_data.get('text-color')
 
-                shape = find_shape_with_text(slide, f'<{field_name}>')
-                if not shape:
-                    shape = find_shape_with_text(slide, f'‹{field_name}›')
+                shape = find_shape_with_text(slide, '{{' + field_name + '}}')
 
                 if shape:
                     apply_fill_to_shape(shape, fill, text_color)

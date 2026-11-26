@@ -22,7 +22,7 @@ Concept Pack provides an intuitive table-based approach to creating architecture
 No build required - runs directly with Python 3:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/concept_pack.git
+git clone https://github.com/mathew-j-davis/concept_pack.git
 cd concept_pack
 ```
 
@@ -304,8 +304,8 @@ icon: "icons/icon.svg"    # ❌ Won't work
 ## Related Projects
 
 - **[boxesandarrows](https://github.com/mathew-j-davis/boxesandarrows)** - SVG rendering engine
-- **[boxwatcher](https://github.com/YOUR-USERNAME/boxwatcher)** - Build automation
-- **[example template](https://github.com/YOUR-USERNAME/architecture-diagram-template)** - Starter project
+- **[boxwatcher](https://github.com/mathew-j-davis/boxwatcher)** - Build automation
+- **[example template](https://github.com/mathew-j-davis/architecture-diagram-template)** - Starter project
 
 ## License
 

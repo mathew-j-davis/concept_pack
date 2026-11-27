@@ -210,6 +210,41 @@ python3 table-to-diagram.py \
   --config diagram-config.yaml
 ```
 
+## PowerPoint Generation
+
+The system includes a PowerPoint generator that creates presentations from markdown content.
+
+### Title Slide Metadata
+
+Add metadata fields to your markdown file frontmatter:
+
+```markdown
+# Your Presentation
+slide-type:: title-slide
+title:: Your Presentation Title
+subtitle:: Your Subtitle
+author:: Your Name
+date:: 2024-11-27
+data-classification:: Official
+```
+
+**Data Classification Values:**
+- `Official` - Standard government business information
+- `Official: Sensitive` - Sensitive government information  
+- `Protected` - Personal privacy or commercial information
+- `Secret` - National security classified information
+
+The `data-classification` field appears in the bottom right corner of the title slide.
+
+### Generate PowerPoint
+
+```bash
+python3 generate-concept-pack-v4-dynamic-fixed.py \
+  content.md \
+  output.pptx \
+  template-config-v4.yaml
+```
+
 ## Documentation
 
 - **[ADVANCED-FEATURES.md](ADVANCED-FEATURES.md)** - Backgrounds, gradients, variable spacing

@@ -710,7 +710,7 @@ def generate_presentation(content_file, config_file, output_file):
     """Main generation function - builds presentation by cloning and reordering slides."""
     print(f"📖 Reading configuration from {config_file}...")
     config = load_template_config(config_file)
-    template_file = config.get('template', 'concept_template.pptx')
+    template_file = config.get('template', 'clean_template.pptx')
     slide_types = config.get('slide_types', {})
 
     print(f"📖 Reading content from {content_file}...")

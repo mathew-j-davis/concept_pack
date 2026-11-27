@@ -212,7 +212,7 @@ python3 table-to-diagram.py \
 
 ## PowerPoint Generation
 
-The system includes a PowerPoint generator that creates presentations from markdown content.
+The system includes a PowerPoint generator that creates presentations from markdown content with Microsoft Information Protection sensitivity labels.
 
 ### Title Slide Metadata
 
@@ -228,22 +228,52 @@ date:: 2024-11-27
 data-classification:: Official
 ```
 
-**Data Classification Values:**
-- `Official` - Standard government business information
-- `Official: Sensitive` - Sensitive government information  
-- `Protected` - Personal privacy or commercial information
-- `Secret` - National security classified information
-
-The `data-classification` field appears in the bottom right corner of the title slide.
+The `data-classification` field appears in the bottom right corner of the title slide for user visibility.
 
 ### Generate PowerPoint
 
 ```bash
+# Step 1: Generate presentation from markdown
 python3 generate-concept-pack-v4-dynamic-fixed.py \
   content.md \
   output.pptx \
   template-config-v4.yaml
+
+# Step 2: Add Microsoft sensitivity label metadata
+python3 add_sensitivity_label.py \
+  output.pptx \
+  output.pptx \
+  official
 ```
+
+### Microsoft Sensitivity Labels
+
+The `add_sensitivity_label.py` script adds proper Microsoft Information Protection metadata to PowerPoint files. This metadata is stored in the file's custom XML properties and is recognized by Microsoft Office.
+
+**Available Classifications:**
+- `unofficial` - UNOFFICIAL classification
+- `official` - OFFICIAL classification (default government business)
+- `official-sensitive` - OFFICIAL: Sensitive classification
+
+**What It Does:**
+- Adds `MSIP_Label_*` custom properties with organization-specific GUIDs
+- Sets proper header/footer marking text
+- Includes timestamp, site ID, and other Microsoft Purview metadata
+- File will show sensitivity label in Microsoft Office applications
+
+**Usage:**
+```bash
+# Add OFFICIAL label
+python3 add_sensitivity_label.py input.pptx output.pptx official
+
+# Add OFFICIAL: Sensitive label
+python3 add_sensitivity_label.py input.pptx output.pptx official-sensitive
+
+# Add UNOFFICIAL label (or omit for default)
+python3 add_sensitivity_label.py input.pptx output.pptx unofficial
+```
+
+**Note:** The organization-specific label GUIDs and Site ID are configured in the script based on your Microsoft Purview setup.
 
 ## Documentation
 

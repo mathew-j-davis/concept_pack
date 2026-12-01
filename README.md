@@ -250,10 +250,35 @@ python3 add_sensitivity_label.py \
 
 The `add_sensitivity_label.py` script adds proper Microsoft Information Protection metadata to PowerPoint files. This metadata is stored in the file's custom XML properties and is recognized by Microsoft Office.
 
+**Setup (First Time):**
+
+1. Copy the example configuration:
+   ```bash
+   cp sensitivity-labels.example.yaml sensitivity-labels.yaml
+   ```
+
+2. Find your organization's label GUIDs:
+   - Apply sensitivity labels to test PowerPoint files in Microsoft Office
+   - Extract the .pptx file (it's a ZIP archive): `unzip test.pptx -d test/`
+   - Look in `test/docProps/custom.xml` for `MSIP_Label_{GUID}_Name` properties
+   - Copy the GUIDs for each classification level
+
+3. Edit `sensitivity-labels.yaml` with your organization's values:
+   ```yaml
+   site_id: "your-site-id-here"
+   labels:
+     official:
+       guid: "your-guid-here"
+       name: "OFFICIAL"
+       header_footer: "OFFICIAL"
+   ```
+
 **Available Classifications:**
 - `unofficial` - UNOFFICIAL classification
 - `official` - OFFICIAL classification (default government business)
 - `official-sensitive` - OFFICIAL: Sensitive classification
+
+Add more classifications by editing `sensitivity-labels.yaml`.
 
 **What It Does:**
 - Adds `MSIP_Label_*` custom properties with organization-specific GUIDs
@@ -273,7 +298,7 @@ python3 add_sensitivity_label.py input.pptx output.pptx official-sensitive
 python3 add_sensitivity_label.py input.pptx output.pptx unofficial
 ```
 
-**Note:** The organization-specific label GUIDs and Site ID are configured in the script based on your Microsoft Purview setup.
+**Note:** `sensitivity-labels.yaml` is in .gitignore and contains organization-specific GUIDs that should not be committed to public repositories.
 
 ## Documentation
 

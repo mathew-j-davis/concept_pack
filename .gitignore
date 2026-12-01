@@ -19,6 +19,9 @@ venv/
 output/
 *.tmp
 
+# Organization-specific configuration (contains sensitive GUIDs)
+sensitivity-labels.yaml
+
 # IDE
 .vscode/
 .idea/

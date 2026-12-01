@@ -1,0 +1,49 @@
+# Microsoft Information Protection Sensitivity Label Configuration
+#
+# This file configures the organization-specific GUIDs and metadata for
+# Microsoft sensitivity labels. Copy this file to sensitivity-labels.yaml
+# and fill in your organization's values.
+#
+# To find your organization's label GUIDs:
+# 1. Apply sensitivity labels to test PowerPoint files in Microsoft Office
+# 2. Extract the .pptx file (it's a ZIP archive)
+# 3. Look in docProps/custom.xml for MSIP_Label_{GUID}_Name properties
+# 4. Copy the GUIDs for each classification level
+#
+# Example custom.xml content:
+#   <property name="MSIP_Label_12345678-1234-1234-1234-123456789abc_Name">
+#     <vt:lpwstr>OFFICIAL</vt:lpwstr>
+#   </property>
+
+# Organization site ID (from your Microsoft Purview tenant)
+site_id: "00000000-0000-0000-0000-000000000000"
+
+# Standard metadata (usually constant across labels)
+method: "Privileged"
+content_bits: "3"
+tag: "50, 0, 1, 1"
+
+# Sensitivity label definitions
+# Each label needs: guid, name (as it appears in Office), and header_footer text
+labels:
+  unofficial:
+    guid: "00000000-0000-0000-0000-000000000000"
+    name: "UNOFFICIAL"
+    header_footer: "UNOFFICIAL"
+
+  official:
+    guid: "00000000-0000-0000-0000-000000000000"
+    name: "OFFICIAL"
+    header_footer: "OFFICIAL"
+
+  official-sensitive:
+    guid: "00000000-0000-0000-0000-000000000000"
+    name: "OFFICIAL: Sensitive"
+    header_footer: "OFFICIAL: Sensitive"
+
+# Add additional classification levels as needed
+# Example for protected:
+#  protected:
+#    guid: "00000000-0000-0000-0000-000000000000"
+#    name: "PROTECTED"
+#    header_footer: "PROTECTED"

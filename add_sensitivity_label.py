@@ -21,31 +21,30 @@ import shutil
 from pathlib import Path
 from datetime import datetime, timezone
 import uuid
+import yaml
 
-# Your organization's sensitivity label configuration
-SENSITIVITY_LABELS = {
-    'unofficial': {
-        'guid': '4f61d463-a7a2-4f89-972c-cb4d4e3c5dfc',
-        'name': 'UNOFFICIAL',
-        'header_footer': 'UNOFFICIAL'
-    },
-    'official': {
-        'guid': '0ad370f1-5840-4c36-bb65-89acaaf849ca',
-        'name': 'OFFICIAL',
-        'header_footer': 'OFFICIAL'
-    },
-    'official-sensitive': {
-        'guid': '7131dfc9-3851-4ec4-8c64-7480f479fb06',
-        'name': 'OFFICIAL Sensitive',
-        'header_footer': 'OFFICIAL: Sensitive'
-    }
-}
 
-# Organization-specific constants
-SITE_ID = '0fe05593-19ac-4f98-adbf-0375fce7f160'
-CONTENT_BITS = '3'
-TAG = '50, 0, 1, 1'
-METHOD = 'Privileged'
+def load_sensitivity_config(config_file='sensitivity-labels.yaml'):
+    """Load sensitivity label configuration from YAML file."""
+    config_path = Path(__file__).parent / config_file
+
+    if not config_path.exists():
+        print(f"❌ Configuration file not found: {config_path}")
+        print(f"\n💡 Copy sensitivity-labels.example.yaml to sensitivity-labels.yaml")
+        print(f"   and fill in your organization's Microsoft Purview label GUIDs.")
+        sys.exit(1)
+
+    with open(config_path, 'r') as f:
+        return yaml.safe_load(f)
+
+
+# Load configuration
+CONFIG = load_sensitivity_config()
+SENSITIVITY_LABELS = CONFIG['labels']
+SITE_ID = CONFIG['site_id']
+METHOD = CONFIG['method']
+CONTENT_BITS = CONFIG['content_bits']
+TAG = CONFIG['tag']
 
 
 def generate_custom_xml(classification):

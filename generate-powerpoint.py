@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Generate PowerPoint concept pack from markdown content - v4 Dynamic (Fixed)
+Generate PowerPoint presentations from markdown content
 
 Builds presentations dynamically by cloning and reordering template slides.
 
 Usage:
-    python3 generate-concept-pack-v4-dynamic-fixed.py content.md output.pptx [config.yaml]
+    python3 generate-powerpoint.py content.md output.pptx [config.yaml]
 """
 
 import sys
@@ -379,11 +379,20 @@ def populate_table(slide, table_data, column_styling=None):
 
         row_idx += 1
 
+    # Remove excess template rows
+    initial_rows = len(table.rows)
+    removed_count = 0
     while len(table.rows) > row_idx:
+        last_row_idx = len(table.rows) - 1
         try:
-            table._tbl.remove(table.rows[-1]._tr)
-        except:
+            table._tbl.remove(table.rows[last_row_idx]._tr)
+            removed_count += 1
+        except Exception as e:
+            print(f"    ⚠ Could not remove row {last_row_idx}: {e}")
             break
+
+    if removed_count > 0:
+        print(f"    🗑 Removed {removed_count} placeholder rows")
 
     return True
 
@@ -413,9 +422,19 @@ def generate_table_key(slide, table_data, column_styling, section_title):
         sp = shape.element
         sp.getparent().remove(sp)
 
-    # Collect unique values from the data
-    headers = table_data.get('headers', [])
-    rows_data = table_data.get('rows', [])
+    # Find the actual table shape in the slide
+    table_shape = None
+    for shape in slide.shapes:
+        if shape.shape_type == MSO_SHAPE_TYPE.TABLE:
+            table_shape = shape
+            break
+
+    if not table_shape:
+        return False
+
+    # Read headers from actual table
+    table = table_shape.table
+    headers = [cell.text.strip() for cell in table.rows[0].cells]
 
     # Find which columns are styled
     styled_values = {}  # {value: style_dict}
@@ -425,15 +444,18 @@ def generate_table_key(slide, table_data, column_styling, section_title):
             col_idx = headers.index(col_name)
             value_styles = col_styles['style_by_value']
 
-            # Collect values that actually appear in the data
-            for row in rows_data:
-                if col_idx < len(row):
-                    value = row[col_idx]
+            # Collect values that actually appear in the ACTUAL table (skip header row)
+            for row_idx in range(1, len(table.rows)):
+                row = table.rows[row_idx]
+                if col_idx < len(row.cells):
+                    value = row.cells[col_idx].text.strip()
                     if value in value_styles:
                         styled_values[value] = value_styles[value]
 
     if not styled_values:
         return False
+
+    print(f"    🔑 Generating key with {len(styled_values)} items: {list(styled_values.keys())}")
 
     # Generate key items
     # Position: start at left margin, bottom of slide
@@ -504,22 +526,31 @@ def insert_image_into_slide(slide, image_path, replace_placeholder=True, max_wid
         return False
 
     if replace_placeholder:
-        # Find existing picture shape
-        picture_shape = None
+        # Find placeholder shape - either a PICTURE or a shape with {{image}} text
+        placeholder_shape = None
+
+        # First, look for shapes with {{image}} text (preferred method)
         for shape in slide.shapes:
-            if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
-                picture_shape = shape
+            if hasattr(shape, "text") and "{{image}}" in shape.text:
+                placeholder_shape = shape
                 break
 
-        if picture_shape:
+        # Fallback: look for existing picture shape
+        if not placeholder_shape:
+            for shape in slide.shapes:
+                if shape.shape_type == MSO_SHAPE_TYPE.PICTURE:
+                    placeholder_shape = shape
+                    break
+
+        if placeholder_shape:
             # Get position and size of placeholder (save for centering)
-            placeholder_left = picture_shape.left
-            placeholder_top = picture_shape.top
-            placeholder_width = picture_shape.width
-            placeholder_height = picture_shape.height
+            placeholder_left = placeholder_shape.left
+            placeholder_top = placeholder_shape.top
+            placeholder_width = placeholder_shape.width
+            placeholder_height = placeholder_shape.height
 
             # Remove placeholder
-            sp = picture_shape.element
+            sp = placeholder_shape.element
             sp.getparent().remove(sp)
 
             # Add new image temporarily to get dimensions
@@ -549,7 +580,7 @@ def insert_image_into_slide(slide, image_path, replace_placeholder=True, max_wid
             elif max_height_inches is not None:
                 # Only height specified - scale proportionally from height
                 pic.height = Inches(max_height_inches)
-                pic.width = int(pic.height * aspect_ratio)
+                pic.width = int(pic.height / aspect_ratio)
 
             else:
                 # No custom size - fit within placeholder bounds
@@ -565,58 +596,71 @@ def insert_image_into_slide(slide, image_path, replace_placeholder=True, max_wid
             pic.top = placeholder_top + (placeholder_height - pic.height) // 2
 
             return True
-    else:
-        # Add image at center of slide
-        # Typical slide is 10 x 7.5 inches
-        slide_width = Inches(10)
-        slide_height = Inches(7.5)
+        # If no picture placeholder found, fall through to add image centered
 
-        pic = slide.shapes.add_picture(image_path, 0, 0)
+    # Add image at center of slide (either replace_placeholder=False or no placeholder found)
+    # For 16:9 slides (10" x 5.625"), account for header area
+    slide_width = Inches(10)
+    slide_height = Inches(5.625)
+    header_height = Inches(1.1)  # Title and accent line area
+    content_height = slide_height - header_height
 
-        # Get image dimensions and aspect ratio
-        img_width, img_height = pic.image.size
-        aspect_ratio = img_width / img_height
+    pic = slide.shapes.add_picture(image_path, 0, 0)
 
-        # Scale based on what's specified
-        if max_width_inches is not None and max_height_inches is not None:
-            # Both dimensions specified - fit within both constraints
-            max_width = Inches(max_width_inches)
-            max_height = Inches(max_height_inches)
-            if max_width / max_height > aspect_ratio:
-                pic.height = max_height
-                pic.width = int(max_height * aspect_ratio)
-            else:
-                pic.width = max_width
-                pic.height = int(max_width / aspect_ratio)
+    # Get image dimensions and aspect ratio
+    img_width, img_height = pic.image.size
+    aspect_ratio = img_width / img_height
 
-        elif max_width_inches is not None:
-            # Only width specified - scale proportionally from width
-            pic.width = Inches(max_width_inches)
+    # Determine constraints for the content area
+    max_content_width = Inches(9.5)  # Leave margins
+    max_content_height = Inches(4.0)  # Fit below header
+
+    # Scale based on what's specified, but constrain to content area
+    if max_width_inches is not None and max_height_inches is not None:
+        # Both dimensions specified - fit within both constraints and content area
+        max_width = min(Inches(max_width_inches), max_content_width)
+        max_height = min(Inches(max_height_inches), max_content_height)
+        if max_width / max_height > aspect_ratio:
+            pic.height = max_height
+            pic.width = int(max_height * aspect_ratio)
+        else:
+            pic.width = max_width
             pic.height = int(pic.width / aspect_ratio)
 
-        elif max_height_inches is not None:
-            # Only height specified - scale proportionally from height
-            pic.height = Inches(max_height_inches)
+    elif max_width_inches is not None:
+        # Only width specified - scale proportionally but constrain height
+        pic.width = min(Inches(max_width_inches), max_content_width)
+        pic.height = int(pic.width / aspect_ratio)
+        # Constrain height if needed
+        if pic.height > max_content_height:
+            pic.height = max_content_height
             pic.width = int(pic.height * aspect_ratio)
 
+    elif max_height_inches is not None:
+        # Only height specified - scale proportionally but constrain width
+        pic.height = min(Inches(max_height_inches), max_content_height)
+        pic.width = int(pic.height * aspect_ratio)
+        # Constrain width if needed
+        if pic.width > max_content_width:
+            pic.width = max_content_width
+            pic.height = int(pic.width / aspect_ratio)
+
+    else:
+        # No dimensions specified - fit within content area
+        max_width = max_content_width
+        max_height = max_content_height
+        if max_width / max_height > aspect_ratio:
+            pic.height = max_height
+            pic.width = int(max_height * aspect_ratio)
         else:
-            # No dimensions specified - use defaults and fit within both
-            max_width = Inches(8)
-            max_height = Inches(5.5)
-            if max_width / max_height > aspect_ratio:
-                pic.height = max_height
-                pic.width = int(max_height * aspect_ratio)
-            else:
-                pic.width = max_width
-                pic.height = int(max_width / aspect_ratio)
+            pic.width = max_width
+            pic.height = int(max_width / aspect_ratio)
 
-        # Center on slide
-        pic.left = (slide_width - pic.width) // 2
-        pic.top = (slide_height - pic.height) // 2 + Inches(0.5)  # Offset down slightly
+    # Position in content area (horizontally centered, top of content area)
+    pic.left = (slide_width - pic.width) // 2
+    pic.top = header_height + Inches(0.1)  # Just below header with small gap
 
-        return True
-
-    return False
+    return True
 
 def process_section(slide, section, config):
     """Generic processor for a section."""
@@ -814,7 +858,7 @@ def generate_presentation(content_file, config_file, output_file):
 
 def main():
     if len(sys.argv) < 3:
-        print("Usage: python3 generate-concept-pack-v4-dynamic-fixed.py <content.md> <output.pptx> [config.yaml]")
+        print("Usage: python3 generate-powerpoint.py <content.md> <output.pptx> [config.yaml]")
         sys.exit(1)
 
     content_file = sys.argv[1]

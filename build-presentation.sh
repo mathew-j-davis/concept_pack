@@ -50,10 +50,9 @@ if [ ! -f "$CONFIG_FILE" ]; then
 fi
 
 # Generate PowerPoint using Python script
-# Change to markdown's directory so relative paths (like image:: output/file.png) work
+# Run from current directory so relative paths work from project root
 echo "🔨 Generating PowerPoint..."
-cd "$(dirname "$MARKDOWN_FILE")"
-python3 "$SCRIPT_DIR/generate-concept-pack-v4-dynamic-fixed.py" \
+python3 "$SCRIPT_DIR/generate-powerpoint.py" \
   "$MARKDOWN_FILE" \
   "$OUTPUT_FILE" \
   "$CONFIG_FILE"

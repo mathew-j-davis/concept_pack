@@ -234,7 +234,7 @@ The `data-classification` field appears in the bottom right corner of the title 
 
 ```bash
 # Step 1: Generate presentation from markdown
-python3 generate-concept-pack-v4-dynamic-fixed.py \
+python3 generate-powerpoint.py \
   content.md \
   output.pptx \
   template-config-v4.yaml
